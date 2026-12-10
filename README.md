@@ -1,3 +1,26 @@
+# ProMeb
+
+## Développement local
+
+```bash
+docker compose -f docker-compose.dev.yml up -d     # démarrer
+docker compose -f docker-compose.dev.yml down      # arrêter
+```
+
+- Site : http://localhost:8080 · phpMyAdmin : http://localhost:8081 · Mailpit : http://localhost:8025
+- Le compose de dev attend les variables `UID` et `GID` (environnement ou `.env` local), utilisées pour le container `app`.
+- Tests sur MySQL : `./bin/test-mysql.sh` (stack de dev démarrée, voir `docs/tests.md`).
+
+Il n'y a volontairement **pas de compose par défaut** (`compose.yaml`, `docker-compose.yml`…) : un `docker compose` lancé sans `-f` ne trouve rien et ne peut pas démarrer la stack de dev (MySQL publié sur 3306, phpMyAdmin, Mailpit, base vide) dans le dossier de production.
+
+## Production (VPS)
+
+Le déploiement est automatique : après une CI verte sur `main`, le workflow `CD` (`.github/workflows/deploy.yml`) lance `deploy.sh` sur le VPS, qui utilise toujours `-f docker-compose.production.yml`.
+
+Sur le serveur, ne jamais suivre la suggestion `--remove-orphans` de Compose : elle supprimerait des containers de production.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

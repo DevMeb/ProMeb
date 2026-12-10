@@ -7,14 +7,19 @@
 # déjà laissé passer deux bugs de perte de données). Utilisez ce script dès que
 # vous touchez aux cascades, aux contraintes d'intégrité ou aux suppressions.
 #
-# Nécessite que le container de développement tourne (`docker compose up -d`).
+# Nécessite que le container de développement tourne
+# (`docker compose -f docker-compose.dev.yml up -d`).
 
 set -euo pipefail
 
 # `docker compose` doit être lancé depuis la racine du dépôt (c'est là que vit
-# docker-compose.yml). Se placer explicitement ici pour que le script
+# docker-compose.dev.yml). Se placer explicitement ici pour que le script
 # fonctionne quel que soit le répertoire courant de l'appelant.
 cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+
+# Pas de compose par défaut dans le dépôt (voir README) : toujours viser le
+# fichier de dev explicitement.
+COMPOSE=(docker compose -f docker-compose.dev.yml)
 
 BASE_DE_TEST="promeb_test"
 BASE_DE_DEV="my_event_app"
@@ -34,23 +39,23 @@ fi
 # est de demander à Laravel, depuis l'intérieur du container, quelle base il
 # résout *effectivement*.
 echo "→ Vérification de la base effectivement résolue par Laravel…"
-BASE_EFFECTIVE=$(docker compose exec -T -e HOME=/tmp -e DB_CONNECTION=mysql -e DB_DATABASE="$BASE_DE_TEST" app \
+BASE_EFFECTIVE=$("${COMPOSE[@]}" exec -T -e HOME=/tmp -e DB_CONNECTION=mysql -e DB_DATABASE="$BASE_DE_TEST" app \
     php artisan tinker --execute='echo config("database.connections.mysql.database");' | tr -d '\r\n')
 
 if [ "$BASE_EFFECTIVE" != "$BASE_DE_TEST" ]; then
     echo "ERREUR : Laravel résout la base « ${BASE_EFFECTIVE} » au lieu de « ${BASE_DE_TEST} »." >&2
     echo "Un config cache (bootstrap/cache/config.php) masque probablement les variables d'environnement." >&2
-    echo "Lancez : docker compose exec app php artisan config:clear" >&2
+    echo "Lancez : docker compose -f docker-compose.dev.yml exec app php artisan config:clear" >&2
     exit 1
 fi
 
 echo "→ Préparation de la base de test « ${BASE_DE_TEST} »…"
-docker compose exec -T db mysql -uroot -prootpassword \
+"${COMPOSE[@]}" exec -T db mysql -uroot -prootpassword \
     -e "CREATE DATABASE IF NOT EXISTS ${BASE_DE_TEST}; GRANT ALL PRIVILEGES ON ${BASE_DE_TEST}.* TO 'laravel'@'%'; FLUSH PRIVILEGES;" \
     2> >(grep -v '^mysql: \[Warning\] Using a password on the command line interface can be insecure\.$' >&2)
 
 echo "→ Exécution de la suite sur MySQL…"
-docker compose exec -T \
+"${COMPOSE[@]}" exec -T \
     -e HOME=/tmp \
     -e DB_CONNECTION=mysql \
     -e DB_HOST=db \
