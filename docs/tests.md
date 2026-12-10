@@ -20,7 +20,7 @@ Environ 2 s. Lance les deux suites :
 ```
 
 Environ 10 s. Nécessite que le container de développement tourne
-(`docker compose up -d`). La suite s'exécute contre une base dédiée
+(`docker compose -f docker-compose.dev.yml up -d`). La suite s'exécute contre une base dédiée
 (`promeb_test`), et le script vérifie — avant de lancer quoi que ce soit —
 que c'est bien cette base que Laravel résout effectivement, jamais la base de
 développement.
@@ -45,7 +45,7 @@ potentiellement la base de développement.
 l'intérieur du container, quelle base il résout *effectivement*
 (`config('database.connections.mysql.database')`) et refuse de continuer si
 elle diffère de `promeb_test`. Si ce garde-fou se déclenche, videz le config
-cache (`docker compose exec app php artisan config:clear`) et relancez.
+cache (`docker compose -f docker-compose.dev.yml exec app php artisan config:clear`) et relancez.
 
 ## En intégration continue
 
